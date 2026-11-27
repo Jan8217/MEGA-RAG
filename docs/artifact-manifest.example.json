@@ -1,0 +1,85 @@
+{
+  "manifest_version": 1,
+  "publication": {
+    "doi": "10.3389/fpubh.2025.1635381",
+    "table": 2,
+    "reported_benchmark_size": 890,
+    "reported_text_sources": ["PubMed", "WHO IRIS"],
+    "reported_knowledge_graph": "CPubMed-KG",
+    "reported_model_for_llm_methods": "LLaMA3-70B"
+  },
+  "repository_benchmark": {
+    "path": "../test.zip",
+    "sha256": "3def51eb8d2b5988d0798ca55dd2c82e41cb0888fd231eccbcb9df09d8c37f75"
+  },
+  "historical_evaluation": {
+    "label_snapshot": null,
+    "label_snapshot_sha256": null,
+    "scored_record_ids": null,
+    "scoring_code_revision": null,
+    "scoring_command": null,
+    "positive_label": null,
+    "missing_or_invalid_decision_policy": null,
+    "metric_aggregation_and_rounding": null
+  },
+  "historical_retrieval": {
+    "corpus_snapshot_date": null,
+    "document_manifest": null,
+    "corpus_or_access_instructions": null,
+    "index_file_manifest": null,
+    "index_build_code_revision": null,
+    "text_processing_and_index_settings": null,
+    "embedding_model_checkpoint": null,
+    "cross_encoder_checkpoint": null,
+    "retrieval_parameters_by_method": null,
+    "knowledge_graph_snapshot_or_service_version": null,
+    "translation_model_or_service_version": null
+  },
+  "runs": {
+    "PubMedBERT": {
+      "entry_point_and_code_revision": null,
+      "model_checkpoint": null,
+      "runtime_and_model_settings": null,
+      "prompt_or_input_format_revision": null,
+      "prediction_file": null,
+      "prediction_file_sha256": null,
+      "scored_record_ids_override": null
+    },
+    "LLM + standard RAG": {
+      "entry_point_and_code_revision": null,
+      "model_checkpoint": null,
+      "runtime_and_model_settings": null,
+      "prompt_or_input_format_revision": null,
+      "prediction_file": null,
+      "prediction_file_sha256": null,
+      "scored_record_ids_override": null
+    },
+    "Standalone LLM": {
+      "entry_point_and_code_revision": null,
+      "model_checkpoint": null,
+      "runtime_and_model_settings": null,
+      "prompt_or_input_format_revision": null,
+      "prediction_file": null,
+      "prediction_file_sha256": null,
+      "scored_record_ids_override": null
+    },
+    "PubMedGPT": {
+      "entry_point_and_code_revision": null,
+      "model_checkpoint": null,
+      "runtime_and_model_settings": null,
+      "prompt_or_input_format_revision": null,
+      "prediction_file": null,
+      "prediction_file_sha256": null,
+      "scored_record_ids_override": null
+    },
+    "MEGA-RAG": {
+      "entry_point_and_code_revision": null,
+      "model_checkpoint": null,
+      "runtime_and_model_settings": null,
+      "prompt_or_input_format_revision": null,
+      "prediction_file": null,
+      "prediction_file_sha256": null,
+      "scored_record_ids_override": null
+    }
+  }
+}

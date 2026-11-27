@@ -1,5 +1,7 @@
 # MEGA-RAG
 
+[![Repository checks](https://github.com/Jan8217/MEGA-RAG/actions/workflows/checks.yml/badge.svg)](https://github.com/Jan8217/MEGA-RAG/actions/workflows/checks.yml)
+
 MEGA-RAG retrieves evidence from multiple sources and refines candidate answers
 when they disagree. The study evaluates the framework on HealthQuestDB, a
 benchmark of 890 public-health question–answer pairs with yes/no decisions and
@@ -32,6 +34,13 @@ without extracting it or installing dependencies.
 python -m healthquestdb inspect
 ```
 
+Run the offline example to generate and score two synthetic predictions with
+fixed responses. It uses the Python standard library.
+
+```console
+python -m healthquestdb demo
+```
+
 To score yes/no predictions saved as a JSON object keyed by record ID, run
 
 ```console
@@ -57,7 +66,7 @@ python -m healthquestdb run --mode mega_rag --batch 0 --limit 3 --output artifac
 ```
 
 Follow the [reproduction guide](docs/reproduce.md) to install dependencies,
-build a FAISS index, generate a complete batch, and score the predictions.
+build a FAISS index, generate or resume a batch, and score the predictions.
 The [Jupyter notebook](notebooks/RAG.ipynb) uses the same Python implementation.
 The [original experiment notebook](notebooks/original/RAG.ipynb) preserves the
 historical index variants, baseline experiments, text evaluation, and plotting

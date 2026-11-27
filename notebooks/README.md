@@ -10,7 +10,7 @@ python -m nltk.downloader punkt_tab
 python -m jupyterlab notebooks/RAG.ipynb
 ```
 
-The notebook previews three questions by default. Enable `BUILD_INDEX` to index an independent evidence corpus and `RUN_BATCH` to generate predictions. In retrieval modes, set `LOAD_TRUSTED_INDEX` for an index you built or verified. Set `LIMIT = None` before generation and `SCORE_BATCH = True` after generation to evaluate a complete batch.
+The notebook previews three questions by default. Enable `BUILD_INDEX` to index an independent evidence corpus and `RUN_BATCH` to generate predictions. In retrieval modes, set `LOAD_TRUSTED_INDEX` for an index you built or verified. Set `RESUME = True` with the same settings to continue a saved run. Set `LIMIT = None` before generation and `SCORE_BATCH = True` after generation to evaluate a complete batch.
 
 ## Archived source
 

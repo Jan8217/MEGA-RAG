@@ -8,7 +8,9 @@ import os
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from pathlib import Path
+from hashlib import sha256
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path, PureWindowsPath
 from random import Random
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -20,6 +22,19 @@ if TYPE_CHECKING:
     from sentence_transformers import SentenceTransformer
 
 _MODES = ("mega_rag", "dense_rag", "llm_only")
+_INDEX_FILES = ("index.faiss", "index.pkl")
+_INDEX_FORMAT = "langchain-faiss"
+_INDEX_SCHEMA_VERSION = 1
+_INDEX_CONFIGURATION = {
+    "type": "IndexFlatL2", "distance_strategy": "EUCLIDEAN_DISTANCE", "normalize_l2": False,
+}
+_CHUNKING = {
+    "strategy": "nltk-sentences-and-token-windows", "encoding": "cl100k_base", "max_tokens": 1024,
+}
+_INDEX_DEPENDENCIES = (
+    "faiss-cpu", "langchain-community", "langchain-core", "langchain-huggingface",
+    "nltk", "numpy", "PyMuPDF", "sentence-transformers", "tiktoken", "torch",
+)
 _DECISION_LINE = re.compile(
     r"final[ \t]+decision[ \t]*[:：]?[ \t]*(yes|no)[.!]?",
     re.IGNORECASE,
@@ -84,36 +99,147 @@ def extract_final_decision(answer: str) -> str:
     return decisions.pop()
 
 
-def _evidence_text(path: Path) -> Iterator[tuple[str, str]]:
+def _evidence_text(path: Path, contents: bytes) -> Iterator[tuple[str, str]]:
     if path.suffix.lower() == ".pdf":
         import fitz
 
-        with fitz.open(path) as pdf:
+        with fitz.open(stream=contents, filetype="pdf") as pdf:
             yield path.name, "\n".join(page.get_text() for page in pdf)
         return
 
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(contents)
     if not isinstance(data, list) or not all(isinstance(item, str) for item in data):
         raise ValueError(f"Evidence JSON must contain an array of strings: {path}")
     for index, text in enumerate(data):
         yield f"{path.name}#{index}", text
 
 
+def _token_windows(tokens: list[int], encoding, max_tokens: int) -> Iterator[str]:
+    start = 0
+    while start < len(tokens):
+        for end in range(min(start + max_tokens, len(tokens)), start, -1):
+            try:
+                chunk = encoding.decode(tokens[start:end], errors="strict")
+            except UnicodeDecodeError:
+                continue
+            if len(encoding.encode(chunk, disallowed_special=())) <= max_tokens:
+                yield chunk
+                start = end
+                break
+        else:
+            raise ValueError("A Unicode character cannot fit within the chunk token limit")
+
+
 def _sentence_chunks(text: str, encoding, max_tokens: int = 1024) -> Iterator[str]:
     from nltk.tokenize import sent_tokenize
 
-    chunk: list[str] = []
-    token_count = 0
+    if max_tokens < 1:
+        raise ValueError("max_tokens must be at least 1")
+    chunk = ""
     for sentence in sent_tokenize(text):
-        sentence_tokens = len(encoding.encode(sentence, disallowed_special=()))
-        if chunk and token_count + sentence_tokens > max_tokens:
-            yield " ".join(chunk)
-            chunk = []
-            token_count = 0
-        chunk.append(sentence)
-        token_count += sentence_tokens
+        tokens = encoding.encode(sentence, disallowed_special=())
+        if len(tokens) > max_tokens:
+            if chunk:
+                yield chunk
+                chunk = ""
+            yield from _token_windows(tokens, encoding, max_tokens)
+        elif chunk:
+            combined = f"{chunk} {sentence}"
+            if len(encoding.encode(combined, disallowed_special=())) > max_tokens:
+                yield chunk
+                chunk = sentence
+            else:
+                chunk = combined
+        else:
+            chunk = sentence
     if chunk:
-        yield " ".join(chunk)
+        yield chunk
+
+
+def _artifact_hashes(directory: Path) -> dict[str, dict[str, int | str]]:
+    signatures = {}
+    for name in _INDEX_FILES:
+        path = directory / name
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing index file: {path}")
+        digest = sha256()
+        size = 0
+        with path.open("rb") as stream:
+            while block := stream.read(1024 * 1024):
+                digest.update(block)
+                size += len(block)
+        signatures[name] = {"size_bytes": size, "sha256": digest.hexdigest()}
+    return signatures
+
+
+def _index_dependency_versions() -> dict[str, str]:
+    installed = {}
+    for distribution in _INDEX_DEPENDENCIES:
+        try:
+            installed[distribution] = version(distribution)
+        except PackageNotFoundError:
+            continue
+    return installed
+
+
+def _embedding_model_identifier(model: str) -> str:
+    path = Path(model)
+    if path.is_absolute() or PureWindowsPath(model).is_absolute() or path.is_dir():
+        return "local-path-sha256:" + sha256(os.fsencode(path.resolve())).hexdigest()
+    return model
+
+
+def _index_options() -> dict[str, object]:
+    from langchain_community.vectorstores.utils import DistanceStrategy
+
+    return {
+        "distance_strategy": DistanceStrategy(_INDEX_CONFIGURATION["distance_strategy"]),
+        "normalize_L2": _INDEX_CONFIGURATION["normalize_l2"],
+    }
+
+
+def index_identity(settings: Settings) -> dict[str, object]:
+    """Return verified file signatures and model identity without loading the index."""
+    directory = Path(settings.index_dir)
+    signatures = _artifact_hashes(directory)
+    manifest_path = directory / "manifest.json"
+    manifest_digest = None
+    embedding_model = _embedding_model_identifier(settings.embedding_model)
+    if manifest_path.exists() or manifest_path.is_symlink():
+        raw_manifest = manifest_path.read_bytes()
+        try:
+            manifest = json.loads(raw_manifest)
+        except ValueError:
+            raise ValueError(f"Invalid index manifest: {manifest_path}") from None
+        if (
+            not isinstance(manifest, dict)
+            or type(manifest.get("schema_version")) is not int
+            or manifest["schema_version"] != _INDEX_SCHEMA_VERSION
+            or manifest.get("format") != _INDEX_FORMAT
+        ):
+            raise ValueError(f"Unsupported index manifest format or version: {manifest_path}")
+        if manifest.get("embedding_model") != embedding_model:
+            raise ValueError(
+                "Index embedding model differs from the configured model. "
+                "Use the embedding model from the index build or rebuild the index."
+            )
+        if (
+            manifest.get("chunking") != _CHUNKING
+            or manifest.get("index") != _INDEX_CONFIGURATION
+            or type(manifest.get("chunks")) is not int
+            or manifest["chunks"] < 1
+        ):
+            raise ValueError(f"Unsupported index configuration: {manifest_path}")
+        if manifest.get("artifacts") != signatures:
+            raise ValueError(f"Index artifact integrity check failed: {manifest_path}")
+        manifest_digest = sha256(raw_manifest).hexdigest()
+
+    return {
+        "format": _INDEX_FORMAT,
+        "embedding_model": embedding_model,
+        "artifacts": signatures,
+        "manifest_sha256": manifest_digest,
+    }
 
 
 def build_index(settings: Settings) -> int:
@@ -137,22 +263,48 @@ def build_index(settings: Settings) -> int:
     from langchain_core.documents import Document
     from langchain_huggingface import HuggingFaceEmbeddings
 
-    encoding = tiktoken.get_encoding("cl100k_base")
-    documents = [
-        Document(page_content=chunk, metadata={"source": source})
-        for path in paths
-        for source, text in _evidence_text(path)
-        for chunk in _sentence_chunks(text, encoding)
-    ]
+    encoding = tiktoken.get_encoding(_CHUNKING["encoding"])
+    documents = []
+    evidence = []
+    for path in paths:
+        contents = path.read_bytes()
+        evidence.append({
+            "file": path.name, "size_bytes": len(contents), "sha256": sha256(contents).hexdigest(),
+        })
+        for source, text in _evidence_text(path, contents):
+            documents.extend(
+                Document(page_content=chunk, metadata={"source": source})
+                for chunk in _sentence_chunks(text, encoding, max_tokens=_CHUNKING["max_tokens"])
+            )
     if not documents:
         raise ValueError(f"No searchable text found in {corpus}")
 
     embeddings = HuggingFaceEmbeddings(model_name=settings.embedding_model)
-    vectorstore = FAISS.from_documents(documents, embeddings)
+    vectorstore = FAISS.from_documents(documents, embeddings, **_index_options())
+    index_configuration = {
+        "type": type(vectorstore.index).__name__,
+        "distance_strategy": vectorstore.distance_strategy.value,
+        "normalize_l2": vectorstore._normalize_L2,
+    }
+    if index_configuration != _INDEX_CONFIGURATION:
+        raise ValueError("The generated FAISS index has an unsupported configuration")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".faiss-build-", dir=destination.parent) as temporary:
         staged = Path(temporary) / "index"
         vectorstore.save_local(str(staged))
+        manifest = {
+            "schema_version": _INDEX_SCHEMA_VERSION,
+            "format": _INDEX_FORMAT,
+            "embedding_model": _embedding_model_identifier(settings.embedding_model),
+            "chunking": _CHUNKING,
+            "index": index_configuration,
+            "chunks": len(documents),
+            "evidence": evidence,
+            "artifacts": _artifact_hashes(staged),
+            "dependency_versions": _index_dependency_versions(),
+        }
+        manifest_json = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        (staged / "manifest.json").write_bytes(manifest_json.encode("utf-8"))
         staged.rename(destination)
     return len(documents)
 
@@ -161,15 +313,15 @@ def _load_index(settings: Settings) -> FAISS:
     if not settings.allow_index_load:
         raise ValueError("Enable index loading only for a FAISS index you trust")
     index_directory = Path(settings.index_dir)
-    for name in ("index.faiss", "index.pkl"):
-        if not (index_directory / name).is_file():
-            raise FileNotFoundError(f"Missing index file: {index_directory / name}")
+    index_identity(settings)
 
     from langchain_community.vectorstores import FAISS
     from langchain_huggingface import HuggingFaceEmbeddings
 
     embeddings = HuggingFaceEmbeddings(model_name=settings.embedding_model)
-    return FAISS.load_local(str(index_directory), embeddings, allow_dangerous_deserialization=True)
+    return FAISS.load_local(
+        str(index_directory), embeddings, allow_dangerous_deserialization=True, **_index_options(),
+    )
 
 
 def _create_generator(settings: Settings) -> Callable[[str, float], str]:
@@ -297,7 +449,7 @@ def _mega_answerer(
     sparse = BM25Retriever.from_documents(documents, k=5)
     reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
     encoder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    temperatures = Random(settings.seed)
+    temperatures = Random()
 
     def retrieve(question: str) -> list[Document]:
         candidates = vectorstore.similarity_search(question, k=5) + sparse.invoke(question)
@@ -316,8 +468,9 @@ def _mega_answerer(
             f"Question: {question}\n\nRetrieved evidence:\n{passages}\n\n"
             f"Knowledge graph evidence (use when relevant):\n{triples}"
         )
+        question_temperatures = temperatures if settings.seed is None else Random(f"{settings.seed}\0{question}")
         candidates = [
-            generate(f"{_ANSWER_INSTRUCTIONS}\n\n{context}", temperatures.uniform(0.6, 1.0))
+            generate(f"{_ANSWER_INSTRUCTIONS}\n\n{context}", question_temperatures.uniform(0.6, 1.0))
             for _ in range(settings.sample_k)
         ]
         if _discrepancy_score(candidates, evidence, encoder) <= settings.threshold:

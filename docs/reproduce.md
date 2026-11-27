@@ -12,11 +12,15 @@ the standard library and reads the shipped benchmark ZIP directly.
 ```console
 python -m healthquestdb inspect --batch 0
 python -m healthquestdb run --mode mega_rag --batch 0 --limit 3 --output artifacts/preview.json --dry-run
+python -m healthquestdb demo
 ```
 
 The preview selects three questions without loading a model, calling a provider,
 or writing predictions. In an actual run, `--limit` is useful for checking the
 setup. Omit it when generating the complete batch the evaluator expects.
+The offline demo runs the predictor and scorer with two synthetic questions
+and fixed responses. Use `python -m healthquestdb demo --output-dir artifacts/demo`
+to keep its input and predictions in a new directory.
 
 ## 2. Set up a model and evidence
 
@@ -49,6 +53,13 @@ An index saved by LangChain contains a pickled document store. Pass
 `--allow-index-load` for an index you built or verified. `llm_only` runs with a
 chat model and the benchmark archive.
 
+New indexes include `manifest.json` with the embedding model, chunking and
+index settings, evidence filenames and checksums, artifact checksums, and
+build dependency versions. Retrieval checks the manifest against the selected
+embedding model and local files before loading the index. Older trusted
+indexes can still be used. Their file checksums identify the bytes used in a
+run, while the original build configuration comes from your own records.
+
 Knowledge-graph retrieval is optional. Set `MEGARAG_KG_URL` and `MEGARAG_KG_KEY`
 to enable the original service adapter. It sends the query as `query` and the
 service key as `sign`, and reads a JSON list of `[id, subject, predicate, object]`
@@ -67,9 +78,27 @@ python -m healthquestdb evaluate artifacts/mega_rag_batch_0_predictions.json --b
 To compare baselines on the same batch, run `dense_rag` with the same index or
 `llm_only` without an index, using different output paths. Omit `--batch` in
 both commands to generate and score all 890 records. Set `--seed` to hold
-candidate temperature sampling fixed across runs. Model responses still depend
-on the provider and model configuration. The evaluator reports binary accuracy,
-precision, recall, F1, and the confusion matrix.
+each question's candidate temperature samples fixed across runs and resumes.
+Model responses still depend on the provider and model configuration. The
+evaluator reports binary accuracy, precision, recall, F1, and the confusion
+matrix.
+
+## 4. Resume a model run
+
+Each live CLI run records successful predictions in a SQLite checkpoint beside
+its output. If it stops partway through, rerun the command with the same data,
+options, and output path and add `--resume`. The runner reuses completed IDs
+only when the dataset, selected records, model settings, code, and index match.
+
+```console
+python -m healthquestdb run --mode mega_rag --allow-index-load --batch 0 --output artifacts/mega_rag_batch_0_predictions.json --resume
+```
+
+For an output named `predictions.json`, the companion files are
+`predictions.json.checkpoint.sqlite3` and `predictions.json.run.json`. The run
+record contains the prediction file checksum, safe settings, selection, index
+identifiers, and software versions. Use a different output path for each
+independent run.
 
 ## Published results
 
@@ -89,13 +118,6 @@ separate baseline implementations. See the [published results](paper-results.md)
 for the recorded metrics.
 
 The [archived original notebook](../notebooks/original/RAG.ipynb) preserves earlier
-experiments and their evaluation code. An exact reproduction package would need
-the following artifacts from the original runs.
-
-- A dated manifest of the PubMed and WHO IRIS evidence, with source identifiers,
-  checksums, and the index-building settings.
-- The model checkpoint and serving configuration, prompt versions, and graph
-  and translation service versions used for the reported runs.
-- The experiment entry points, including the PubMedBERT and PubMedGPT baselines,
-  and predictions keyed by benchmark record ID. The exact set of scored IDs,
-  label snapshot, and aggregation rules are needed to check the reported scores.
+experiments and their evaluation code. Use the
+[Table 2 artifact checklist and manifest](paper-artifacts.md) to record the
+original corpus, scored cohort, model configuration, and per-record predictions.

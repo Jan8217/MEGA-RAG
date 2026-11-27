@@ -5,8 +5,8 @@ from zipfile import BadZipFile
 
 from .dataset import DEFAULT_DATASET, inspect_dataset, load_dataset, read_json_object
 from .evaluation import evaluate_predictions
-from .megarag import Settings, build_index, create_answerer
-from .runner import save_predictions, select_questions
+from .megarag import Settings, build_index
+from .runner import run_predictions, select_questions
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,6 +16,8 @@ def main(argv: list[str] | None = None) -> int:
     evaluate = commands.add_parser("evaluate", help="score a JSON prediction file")
     build = commands.add_parser("build-index", help="index a separate evidence corpus")
     run = commands.add_parser("run", help="generate benchmark predictions")
+    demo = commands.add_parser("demo", help="run the offline example")
+    demo.add_argument("--output-dir", type=Path, help="write demo predictions to this directory")
     evaluate.add_argument("predictions", type=Path, help="JSON file keyed by record ID")
     for command in (inspect, evaluate, run):
         command.add_argument(
@@ -32,8 +34,11 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--limit", type=int, help="maximum number of questions to run")
     run.add_argument("--llm-model", help="chat model ID accepted by your provider")
     run.add_argument("--seed", type=int, help="seed used for candidate temperature sampling")
+    run.add_argument("--sample-k", type=int, help="number of generated candidates for MEGA-RAG")
+    run.add_argument("--threshold", type=float, help="discrepancy threshold for MEGA-RAG clarification")
     run.add_argument("--allow-index-load", action="store_true", help="permit loading a trusted FAISS index")
     run.add_argument("--dry-run", action="store_true", help="validate and list the run plan without inference")
+    run.add_argument("--resume", action="store_true", help="continue using completed records from a matching checkpoint")
 
     args = parser.parse_args(argv)
     try:
@@ -50,20 +55,30 @@ def main(argv: list[str] | None = None) -> int:
                 if getattr(args, name) is not None
             })
             result = {"chunks": build_index(settings), "index_dir": str(settings.index_dir)}
-        else:
+        elif args.command == "demo":
+            from .demo import run_demo
+
+            result = run_demo(args.output_dir)
+        elif args.dry_run:
             questions = select_questions(args.dataset, args.output, batch=args.batch, limit=args.limit)
             result = {
                 "records": len(questions), "mode": args.mode, "batch": args.batch,
-                "output": str(args.output), "dry_run": args.dry_run,
+                "output": str(args.output), "dry_run": True,
             }
-            if not args.dry_run:
-                overrides = {
-                    name: getattr(args, name)
-                    for name in ("index_dir", "embedding_model", "llm_model", "seed")
-                    if getattr(args, name) is not None
-                }
-                settings = Settings.from_env(allow_index_load=args.allow_index_load, **overrides)
-                save_predictions(questions, args.output, create_answerer(settings, args.mode))
+        else:
+            overrides = {
+                name: getattr(args, name)
+                for name in ("index_dir", "embedding_model", "llm_model", "seed", "sample_k", "threshold")
+                if getattr(args, name) is not None
+            }
+            settings = Settings.from_env(allow_index_load=args.allow_index_load, **overrides)
+            result = run_predictions(
+                args.dataset, args.output, mode=args.mode, batch=args.batch, limit=args.limit,
+                settings=settings, resume=args.resume,
+            )
+            result["dry_run"] = False
+    except KeyboardInterrupt:
+        parser.exit(130, "Interrupted.\n")
     except (OSError, ValueError, RuntimeError, ImportError, BadZipFile) as exc:
         parser.error(str(exc))
 
