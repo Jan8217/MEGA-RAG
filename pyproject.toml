@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "healthquestdb"
 version = "0.1.0"
-description = "Dataset loading and binary evaluation for the HealthQuestDB benchmark"
+description = "MEGA-RAG research pipeline and HealthQuestDB benchmark tooling"
 requires-python = ">=3.10"
 dependencies = []
 

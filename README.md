@@ -32,25 +32,31 @@ The evaluator reports accuracy, precision, recall, F1, and the confusion
 matrix, using `yes` as the positive class. Use the QA archive for evaluation
 and a separate evidence corpus for retrieval, following the study design.
 
-## Research notebook
+## Run MEGA-RAG from Python
 
-The [MEGA-RAG notebook](notebooks/RAG.ipynb) adapts the authors' original
-experimental code into a configurable workflow. It includes evidence index
-construction, retrieval and reranking, candidate generation, and answer
-refinement. It also includes dense-retrieval and LLM-only comparisons and can
-write batch predictions for the evaluator.
+The [Python implementation](healthquestdb/megarag.py) adapts the authors'
+original experimental workflow. It builds an evidence index, retrieves with
+FAISS and BM25, can add knowledge-graph evidence, and reranks passages before
+generating and refining candidate answers. It includes dense RAG and LLM-only
+comparisons and writes batch predictions for the evaluator.
 
-Follow the [notebook setup guide](notebooks/README.md) for dependencies, corpus
-format, model configuration, and optional knowledge-graph settings. Model runs
-require an external evidence corpus and language model access. Reproducing the
-paper's results requires the original corpus snapshot, model and service
-configuration, and experimental settings.
+Check the archive and run options without model access or a model download.
+
+```console
+python -m healthquestdb run --mode mega_rag --batch 0 --limit 3 --output artifacts/preview.json --dry-run
+```
+
+Follow the [reproduction guide](docs/reproduce.md) to install dependencies,
+build a FAISS index, generate a complete batch, and score the predictions.
+The [Jupyter notebook](notebooks/RAG.ipynb) uses the same Python implementation.
 
 ## Paper results
 
 MEGA-RAG achieved 0.7913 accuracy, 0.7541 precision, 0.8304 recall, and 0.7904 F1
 in Table 2. The [paper results guide](docs/paper-results.md) includes the full
-comparison, framework stages, and evaluation setup.
+comparison, framework stages, and evaluation setup. The
+[reproduction guide](docs/reproduce.md#published-results) lists the
+external inputs and describes the differences between the available code and the paper.
 
 ## Citation
 

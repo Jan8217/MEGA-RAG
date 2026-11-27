@@ -44,5 +44,5 @@ MEGA-RAG leads Table 2 in accuracy, precision, and F1. The standalone LLM
 has the highest recall in Table 2.
 [Article Table 2](https://www.frontiersin.org/journals/public-health/articles/10.3389/fpubh.2025.1635381/full#T2)
 
-See the [research notebook guide](../notebooks/README.md) for the code
-included in this repository and the external inputs it requires.
+See the [reproduction guide](reproduce.md) for commands, available implementations,
+and the external inputs used by the paper.
