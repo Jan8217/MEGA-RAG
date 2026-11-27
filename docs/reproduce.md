@@ -87,3 +87,15 @@ the three LLM-based workflows. The original notebook contains plot values for
 PubMedBERT and PubMedGPT, so a full reproduction of Table 2 also requires their
 separate baseline implementations. See the [published results](paper-results.md)
 for the recorded metrics.
+
+The [archived original notebook](../notebooks/original/RAG.ipynb) preserves earlier
+experiments and their evaluation code. An exact reproduction package would need
+the following artifacts from the original runs.
+
+- A dated manifest of the PubMed and WHO IRIS evidence, with source identifiers,
+  checksums, and the index-building settings.
+- The model checkpoint and serving configuration, prompt versions, and graph
+  and translation service versions used for the reported runs.
+- The experiment entry points, including the PubMedBERT and PubMedGPT baselines,
+  and predictions keyed by benchmark record ID. The exact set of scored IDs,
+  label snapshot, and aggregation rules are needed to check the reported scores.

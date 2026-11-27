@@ -59,6 +59,10 @@ python -m healthquestdb run --mode mega_rag --batch 0 --limit 3 --output artifac
 Follow the [reproduction guide](docs/reproduce.md) to install dependencies,
 build a FAISS index, generate a complete batch, and score the predictions.
 The [Jupyter notebook](notebooks/RAG.ipynb) uses the same Python implementation.
+The [original experiment notebook](notebooks/original/RAG.ipynb) preserves the
+historical index variants, baseline experiments, text evaluation, and plotting
+code. See the [notebook guide](notebooks/README.md#archived-source) for its inputs
+and publication edits.
 
 ## HealthQuestDB benchmark
 

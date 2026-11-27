@@ -11,3 +11,17 @@ python -m jupyterlab notebooks/RAG.ipynb
 ```
 
 The notebook previews three questions by default. Enable `BUILD_INDEX` to index an independent evidence corpus and `RUN_BATCH` to generate predictions. In retrieval modes, set `LOAD_TRUSTED_INDEX` for an index you built or verified. Set `LIMIT = None` before generation and `SCORE_BATCH = True` after generation to evaluate a complete batch.
+
+## Archived source
+
+[original/RAG.ipynb](original/RAG.ipynb) preserves all 49 cells of the original
+experiment notebook in their original order. It includes the earlier index
+builders, model baselines, binary and long-form evaluation, visualizations,
+and iteration diagnostics. The public copy clears recorded outputs and execution
+counts, removes Colab session metadata, and substitutes `research_inputs/` and
+environment settings for private paths and service addresses.
+
+The historical cells refer to a Colab workspace, external `main_v2.py` through
+`main_v8.py` scripts, corpus and index files, `config.yaml`, and services. Use
+the current [reproduction guide](../docs/reproduce.md) for setup and runnable
+commands.
