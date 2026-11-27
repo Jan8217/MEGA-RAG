@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "healthquestdb"
+version = "0.1.0"
+description = "Dataset loading and binary evaluation for the HealthQuestDB benchmark"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Jan8217/MEGA-RAG"
+Publication = "https://doi.org/10.3389/fpubh.2025.1635381"
+
+[tool.setuptools]
+packages = ["healthquestdb"]

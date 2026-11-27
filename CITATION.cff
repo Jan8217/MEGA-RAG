@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use HealthQuestDB or the accompanying research code, please cite the MEGA-RAG paper."
+title: HealthQuestDB
+type: dataset
+authors:
+  - family-names: Xu
+    given-names: Shan
+  - family-names: Yan
+    given-names: Zhaokun
+  - family-names: Dai
+    given-names: Chengxiao
+  - family-names: Wu
+    given-names: Fan
+url: "https://github.com/Jan8217/MEGA-RAG"
+preferred-citation:
+  type: article
+  title: "MEGA-RAG: a retrieval-augmented generation framework with multi-evidence guided answer refinement for mitigating hallucinations of LLMs in public health"
+  authors:
+    - family-names: Xu
+      given-names: Shan
+    - family-names: Yan
+      given-names: Zhaokun
+    - family-names: Dai
+      given-names: Chengxiao
+    - family-names: Wu
+      given-names: Fan
+  doi: "10.3389/fpubh.2025.1635381"
+  journal: Frontiers in Public Health
+  volume: 13
+  start: 1635381
+  year: 2025
+  month: 10
+  date-published: "2025-10-08"
+  url: "https://doi.org/10.3389/fpubh.2025.1635381"
