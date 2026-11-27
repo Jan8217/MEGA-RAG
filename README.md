@@ -2,6 +2,12 @@
 
 [![Repository checks](https://github.com/Jan8217/MEGA-RAG/actions/workflows/checks.yml/badge.svg)](https://github.com/Jan8217/MEGA-RAG/actions/workflows/checks.yml)
 
+## News
+
+- **5 September 2025.** Our paper, *MEGA-RAG: a retrieval-augmented generation framework with multi-evidence guided answer refinement for mitigating hallucinations of LLMs in public health*, was accepted for publication in *Frontiers in Public Health*. [Read the paper](https://doi.org/10.3389/fpubh.2025.1635381)
+
+## Overview
+
 MEGA-RAG retrieves evidence from multiple sources and refines candidate answers
 when they disagree. The study evaluates the framework on HealthQuestDB, a
 benchmark of 890 public-health question–answer pairs with yes/no decisions and
