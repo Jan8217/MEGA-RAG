@@ -1,12 +1,27 @@
 # MEGA-RAG
 
-HealthQuestDB is a benchmark of 890 public-health question–answer pairs. Each
-record contains a yes/no decision and a long-form reference answer. The
-benchmark accompanies MEGA-RAG, a research framework that retrieves evidence
-from several sources and refines candidate answers when they disagree.
+MEGA-RAG retrieves evidence from multiple sources and refines candidate answers
+when they disagree. The study evaluates the framework on HealthQuestDB, a
+benchmark of 890 public-health question–answer pairs with yes/no decisions and
+long-form reference answers.
 
 Shan Xu, Zhaokun Yan, Chengxiao Dai, and Fan Wu published the study in
 *Frontiers in Public Health* on 8 October 2025. [Published article and DOI](https://doi.org/10.3389/fpubh.2025.1635381)
+
+[Quick start](#quick-start) · [Framework](#framework) · [Benchmark](#healthquestdb-benchmark) · [Paper results](#paper-results) · [Case studies](#case-studies) · [Citation](#citation)
+
+## Framework
+
+[![MEGA-RAG architecture showing evidence retrieval, candidate generation, alignment scoring, clarification, and answer fusion](docs/figures/figure-1.jpg)](docs/figures/figure-1.jpg)
+
+**Figure 1. MEGA-RAG architecture.** Multiple evidence sources feed a workflow
+that generates candidate answers, checks their grounding, and clarifies
+disagreements before producing an answer.
+
+[![Three workflows comparing how a standalone LLM, LLM with RAG, and MEGA-RAG produce an answer](docs/figures/figure-2.jpg)](docs/figures/figure-2.jpg)
+
+**Figure 2. Workflow comparison.** The figure traces the answer path in a
+standalone LLM, standard RAG, and MEGA-RAG.
 
 ## Quick start
 
@@ -17,10 +32,6 @@ without extracting it or installing dependencies.
 python -m healthquestdb inspect
 ```
 
-The archive contains nine JSON batches with 552 `yes` and 338 `no` decisions.
-See the [dataset guide](docs/dataset.md) for the record fields, provenance,
-archive checksum, and prediction format.
-
 To score yes/no predictions saved as a JSON object keyed by record ID, run
 
 ```console
@@ -29,8 +40,7 @@ python -m healthquestdb evaluate batch-0-predictions.json --batch 0
 ```
 
 The evaluator reports accuracy, precision, recall, F1, and the confusion
-matrix, using `yes` as the positive class. Use the QA archive for evaluation
-and a separate evidence corpus for retrieval, following the study design.
+matrix, using `yes` as the positive class.
 
 ## Run MEGA-RAG from Python
 
@@ -50,6 +60,18 @@ Follow the [reproduction guide](docs/reproduce.md) to install dependencies,
 build a FAISS index, generate a complete batch, and score the predictions.
 The [Jupyter notebook](notebooks/RAG.ipynb) uses the same Python implementation.
 
+## HealthQuestDB benchmark
+
+The archive contains nine JSON batches with 552 `yes` and 338 `no` decisions.
+Use the QA archive for evaluation and a separate evidence corpus for retrieval.
+The [dataset guide](docs/dataset.md) documents the fields, provenance, archive
+checksum, and prediction format.
+
+[![Six HealthQuestDB examples showing record IDs, questions, reference answers, and yes or no decisions](docs/figures/figure-3.jpg)](docs/figures/figure-3.jpg)
+
+**Figure 3. HealthQuestDB records.** Each row pairs a question with a long-form
+reference answer and a binary decision.
+
 ## Paper results
 
 MEGA-RAG achieved 0.7913 accuracy, 0.7541 precision, 0.8304 recall, and 0.7904 F1
@@ -57,6 +79,33 @@ in Table 2. The [paper results guide](docs/paper-results.md) includes the full
 comparison, framework stages, and evaluation setup. The
 [reproduction guide](docs/reproduce.md#published-results) lists the
 external inputs and describes the differences between the available code and the paper.
+
+[![Line chart comparing accuracy, precision, recall, and F1 across five methods](docs/figures/figure-4.jpg)](docs/figures/figure-4.jpg)
+
+**Figure 4. Benchmark scores by method.** The chart compares MEGA-RAG with
+PubMedBERT, PubMedGPT, a standalone LLM, and a standard RAG baseline.
+
+[![Three yes or no confusion matrices for a standalone LLM, standard RAG, and MEGA-RAG](docs/figures/figure-5.jpg)](docs/figures/figure-5.jpg)
+
+**Figure 5. Binary confusion matrices.** The MEGA-RAG panel displays different
+class totals from the distributed archive. See [Table 2](docs/paper-results.md#reported-results)
+for the benchmark scores reported in the article.
+
+## Case studies
+
+[![Worked example tracing the input question, retrieved evidence, candidate answers, clarification, and final answer](docs/figures/figure-6.jpg)](docs/figures/figure-6.jpg)
+
+**Figure 6. MEGA-RAG in a worked example.** The diagram shows how evidence and
+candidate answers are carried through the clarification step.
+
+[![Five model responses to the same public-health question with annotations on unsupported claims](docs/figures/figure-7.jpg)](docs/figures/figure-7.jpg)
+
+**Figure 7. Hallucination comparison.** The case study presents five responses
+to the same question and the authors' assessment of their evidence support.
+
+Figures 1–7 are reproduced from Xu, Yan, Dai, and Wu (2025), *Frontiers in
+Public Health*, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[Original publication](https://doi.org/10.3389/fpubh.2025.1635381)
 
 ## Citation
 
